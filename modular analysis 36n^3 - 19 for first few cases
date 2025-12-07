@@ -1,0 +1,220 @@
+from sage.all import *
+
+def find_solutions(limit_n=100, limit_y=1000):
+    """
+    Find integer solutions (n, y) where y divides (36n^3 - 19)
+    excluding trivial cases.
+    
+    Parameters:
+    - limit_n: search bound for n (symmetric: -limit_n to limit_n)
+    - limit_y: search bound for |y| (absolute value)
+    """
+    solutions = []
+    trivial_cases = [(1, 1), (1, 19), (19, 1), (19, 19)]
+    
+    for n in range(-limit_n, limit_n + 1):
+        if n == 0:
+            continue  # 36*0^3 - 19 = -19, only divisors are ±1, ±19
+            
+        value = 36*n^3 - 19
+        
+        # Find divisors of value
+        divisors = value.divisors()
+        
+        for y in divisors:
+            # Check bounds
+            if abs(y) > limit_y:
+                continue
+                
+            # Check if it's trivial
+            if (n, y) in trivial_cases:
+                continue
+                
+            # Verify divisibility
+            if value % y == 0:
+                solutions.append((n, y, value // y))
+    
+    return solutions
+
+def find_solutions_with_constraints(limit_n=500, max_y_size=10^6):
+    """
+    More efficient search with constraints.
+    Returns solutions where y is a divisor of (36n^3 - 19).
+    """
+    solutions = []
+    trivial_pairs = [(1, 1), (1, 19), (19, 1), (19, 19)]
+    
+    print(f"Searching for |n| <= {limit_n}, |y| <= {max_y_size}")
+    print("=" * 60)
+    
+    for n in range(-limit_n, limit_n + 1):
+        if n == 0:
+            continue
+            
+        value = 36*n^3 - 19
+        
+        # Get positive and negative divisors
+        divisors = value.divisors() + [-d for d in value.divisors()]
+        
+        for y in divisors:
+            # Apply size constraint
+            if abs(y) > max_y_size:
+                continue
+                
+            # Skip trivial cases
+            if (n, abs(y)) in [(1, 1), (1, 19), (19, 1), (19, 19)]:
+                continue
+                
+            # Check divisibility
+            quotient = value // y
+            
+            solutions.append({
+                'n': n,
+                'y': y,
+                'value': value,
+                'quotient': quotient
+            })
+    
+    return solutions
+
+def find_by_y_value(target_y, limit_n=1000):
+    """
+    Find n such that target_y divides (36n^3 - 19).
+    """
+    solutions = []
+    
+    for n in range(-limit_n, limit_n + 1):
+        if n == 0:
+            continue
+            
+        value = 36*n^3 - 19
+        if value % target_y == 0:
+            solutions.append((n, value // target_y, value))
+    
+    return solutions
+
+def analyze_divisibility_pattern():
+    """
+    Analyze the divisibility pattern of 36n^3 - 19.
+    """
+    print("Analyzing divisibility of 36n^3 - 19")
+    print("=" * 60)
+    
+    # Check small n values
+    for n in range(1, 21):
+        value = 36*n^3 - 19
+        print(f"n = {n:2}: 36*{n}^3 - 19 = {value:6} = {factor(value)}")
+    
+    print("\n" + "=" * 60)
+    print("Checking if value is prime for some n:")
+    
+    prime_values = []
+    for n in range(1, 50):
+        value = 36*n^3 - 19
+        if value.is_prime():
+            prime_values.append((n, value))
+            print(f"n = {n}: {value} is prime")
+    
+    return prime_values
+
+# Run the search
+print("Basic search for solutions:")
+print("=" * 60)
+solutions1 = find_solutions(limit_n=100, limit_y=1000)
+
+if solutions1:
+    print(f"Found {len(solutions1)} solutions (excluding trivial):")
+    for n, y, q in solutions1:
+        print(f"n = {n:4}, y = {y:6}, 36n^3-19 = {36*n^3-19:8} = {y} * {q}")
+else:
+    print("No non-trivial solutions found in this range.")
+
+print("\n" + "=" * 60)
+print("More comprehensive search:")
+solutions2 = find_solutions_with_constraints(limit_n=200, max_y_size=10^4)
+
+if solutions2:
+    print(f"Found {len(solutions2)} solutions:")
+    # Sort by |n|
+    solutions2.sort(key=lambda x: abs(x['n']))
+    
+    for sol in solutions2[:20]:  # Show first 20
+        n, y = sol['n'], sol['y']
+        print(f"n = {n:4}, y = {y:8}, 36n^3-19 = {sol['value']:12}")
+    
+    if len(solutions2) > 20:
+        print(f"... and {len(solutions2) - 20} more solutions")
+else:
+    print("No solutions found in this range.")
+
+print("\n" + "=" * 60)
+# Analyze the expression
+prime_vals = analyze_divisibility_pattern()
+
+# Search for specific y values of interest
+print("\n" + "=" * 60)
+print("Checking specific y values that might be relevant:")
+interesting_y = [17, 19, 37, 73, 109, 127]  # Common divisors in such expressions
+
+for y_val in interesting_y:
+    sols = find_by_y_value(y_val, limit_n=200)
+    if sols:
+        print(f"\ny = {y_val} divides 36n^3-19 for:")
+        for n, q, value in sols:
+            print(f"  n = {n}: 36*{n}^3-19 = {value} = {y_val} * {q}")
+
+# Modular analysis
+print("\n" + "=" * 60)
+print("Modular analysis:")
+print("36n^3 - 19 ≡ 0 (mod y) means 36n^3 ≡ 19 (mod y)")
+
+# Check modulo small primes
+for p in primes(20):
+    print(f"\nModulo {p}:")
+    residues = []
+    for n in range(p):
+        if (36*n^3 - 19) % p == 0:
+            residues.append(n)
+    if residues:
+        print(f"  Solutions mod {p}: n ≡ {residues} (mod {p})")
+    else:
+        print(f"  No solutions mod {p}")
+
+# More efficient search using number theory
+print("\n" + "=" * 60)
+print("Using number theory to find solutions:")
+print("We need 36n^3 ≡ 19 (mod y)")
+
+def find_solutions_modular(limit_n=500):
+    """
+    Use modular arithmetic to find solutions more efficiently.
+    """
+    solutions = []
+    
+    for y in range(1, 1000):
+        # Skip trivial y
+        if y == 1 or y == 19:
+            continue
+            
+        # Check if 19 is a cubic residue modulo y
+        # We need to find n such that 36n^3 ≡ 19 (mod y)
+        
+        for n in range(-limit_n, limit_n + 1):
+            if n == 0:
+                continue
+                
+            if (36*n^3 - 19) % y == 0:
+                solutions.append((n, y, 36*n^3 - 19))
+    
+    return solutions
+
+modular_solutions = find_solutions_modular(200)
+if modular_solutions:
+    print(f"Found {len(modular_solutions)} solutions using modular approach")
+    # Remove duplicates
+    unique_solutions = set((n, y) for n, y, _ in modular_solutions)
+    print(f"Unique (n, y) pairs: {len(unique_solutions)}")
+    
+    # Show some examples
+    for n, y in sorted(unique_solutions)[:10]:
+        print(f"n = {n}, y = {y}: 36*{n}^3-19 = {36*n^3-19}")
